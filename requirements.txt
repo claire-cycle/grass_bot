@@ -1,0 +1,6 @@
+aiohttp>=3.8.0
+websockets>=10.0
+colorama>=0.4.4
+cryptography>=3.4.7
+better-proxy>=0.2.1
+asyncio>=3.4.3

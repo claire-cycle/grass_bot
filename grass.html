@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="cn">
+<head>
+    <meta charset="UTF-8">
+    <title>grass查询工具</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #282c34;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #app {
+            background-color: #3c4043;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            width: 80%;
+            max-width: 800px;
+            overflow-y: auto; /* 添加此行 */
+            max-height: 80vh; /* 限制最大高度以启用滚动 */
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: #61dafb;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ffffff;
+        }
+
+        th {
+            background-color: #444d56;
+        }
+
+        tr:nth-child(even) {
+            background-color: #2c323a;
+        }
+
+        tr:hover {
+            background-color: #50575d;
+        }
+    </style>
+    <!-- 在线引入vue3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <!-- id 绑定应用范围 -->
+    <div id="app">
+        <h1>grass挖矿工具</h1>
+        <h2>在线节点：{{ miningCount }}个</h2>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>序号</th>
+                    <th>IP</th>
+                    <th>状态</th>
+                    <th>更新时间</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="(item, index) in state_list" :key="index">
+                    <td>{{ index + 1 }}</td>
+                    <td>{{ item.coro_id }}</td>
+                    <td>{{ item.value }}</td>
+                    <td>{{ formatTimestamp(item.timestamp) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+<script>
+    //使用 vue3 的基本格式
+    const {createApp , ref } = Vue
+    const app =  createApp({
+        setup(){
+
+            const fun_test = () => {
+                console.log("test");
+            }
+
+            const state_list = ref([])
+            const test = ref("2023")
+            const ws = ref(null)
+            const miningCount = ref(0)
+
+            const formatTimestamp = (timestamp) => {
+                const date = new Date(timestamp * 1000); // 假设时间戳是秒
+                return date.toLocaleString(); // 可以根据需要调整格式
+            };
+            const countMining = () => {
+                miningCount.value = 0
+                for (let i = 0; i < state_list.value.length; i++) {
+                    if (state_list.value[i].value === "挖矿中") {
+                        miningCount.value += 1
+                    }
+                }
+            }
+            const connectWebSocket = () => {
+                ws.value = new WebSocket("ws://localhost:8765");
+                ws.value.onopen = () => {
+                    console.log("websocket连接成功");
+                }
+                ws.value.onmessage = (event) => {
+                    const state = JSON.parse(event.data);
+                    const existingIndex = state_list.value.findIndex(item => item.coro_id === state.coro_id);
+                    if (existingIndex === -1) {
+                        state_list.value.push(state);
+                    } else {
+                        state_list.value[existingIndex] = state;
+                    }
+                    countMining()
+                }
+            }
+            connectWebSocket()
+            return {
+                test,
+                fun_test,
+                state_list,
+                connectWebSocket,
+                miningCount,
+                formatTimestamp
+            }
+        }
+    })
+    app.mount("#app")
+</script>
+</html>
